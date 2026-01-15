@@ -18,6 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <inttypes.h>
 #include "../globals.h"
 #include "../game_main.h"
 #include "config.h"
@@ -43,6 +44,7 @@
 #include <script/luna/lunacounter.h>
 #include <Logger/logger.h>
 #include <Archives/archives.h>
+#include <Utils/elapsed_timer.h>
 
 #include "main/game_save.h"
 #include "main/level_save_info.h"
@@ -265,9 +267,16 @@ void FindSaves()
 void SaveGame()
 {
     int A = 0;
+    ElapsedTimer meter;
+    PGE_FileFormats_misc::TextFileOutput out_file;
+    int64_t time_prepare, time_open, time_write, time_clean_up, time_save_stats;
 
     if(Cheater || !selSave)
         return;
+
+    meter.start();
+
+    CloseSave();
 
     for(A = numPlayers; A >= 1; A--)
         SavedChar[Player[A].Character] = Player[A];
@@ -374,14 +383,29 @@ void SaveGame()
     // Remove the gamesave locker of legacy file
     FileProc::addDeleteFile(legacyGamesaveLocker);
 #else
+    time_prepare = meter.nanoelapsed();
+    meter.start();
+
     FileFormats::WriteExtendedSaveFileF(savePath, sav);
+
+    time_write = meter.nanoelapsed();
+    meter.start();
 
     if(Files::fileExists(legacyGamesaveLocker))
         Files::deleteFile(legacyGamesaveLocker); // Remove the gamesave locker of legacy file
 #endif
 
+    time_clean_up = meter.nanoelapsed();
+    meter.start();
+
     // Also, save the speed-running states
     // speedRun_saveStats(); // Unnecessary since it was been already saved above in the normal way
+
+    time_save_stats = meter.nanoelapsed();
+
+    pLogDebug("Gamesave write measures: prepare=%" PRId64 ", open=%" PRId64 ", write=%" PRId64 ", clean-legacy-locker=%" PRId64 ", save-stats=%" PRId64 "",
+        time_prepare, time_open, time_write, time_clean_up, time_save_stats
+    );
 
     AppPathManager::syncFs();
 }
