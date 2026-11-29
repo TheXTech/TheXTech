@@ -830,6 +830,20 @@ enum BlockShakeProgram : uint8_t
     SHAKE_UPDOWN06_END = 48 + 6,
 };
 
+static void s_Add_iBlock(int A)
+{
+    // NEW LOGIC: if a block was already shaken, it must have already been added to iBlock -- don't add it again
+    if(Block[A].ShakeCounter != 0 && g_config.allow_multires)
+        return;
+
+    // old logic: check that it isn't at the tail of the array
+    if(A != iBlock[iBlocks])
+    {
+        iBlocks++;
+        iBlock[iBlocks] = A;
+    }
+}
+
 void BlockShakeUp(int A)
 {
     if(Block[A].Hidden)
@@ -842,14 +856,12 @@ void BlockShakeUp(int A)
     // Block[A].ShakeY2 = 12; // Come back down
     // Block[A].ShakeY3 = 0;
 
+    s_Add_iBlock(A);
+
     Block[A].ShakeCounter = SHAKE_UPDOWN12_BEG;
     Block[A].ShakeOffset = 0;
 
-    if(A != iBlock[iBlocks])
-    {
-        iBlocks++;
-        iBlock[iBlocks] = A;
-    }
+    // previously, added to iBlock here
 }
 
 void BlockShakeUpPow(int A)
@@ -864,14 +876,12 @@ void BlockShakeUpPow(int A)
     // Block[A].ShakeY2 = 6; // Come back down
     // Block[A].ShakeY3 = 0;
 
+    s_Add_iBlock(A);
+
     Block[A].ShakeCounter = SHAKE_UPDOWN06_BEG;
     Block[A].ShakeOffset = 0;
 
-    if(A != iBlock[iBlocks])
-    {
-        iBlocks++;
-        iBlock[iBlocks] = A;
-    }
+    // previously, added to iBlock here
 }
 
 void BlockShakeDown(int A)
@@ -886,14 +896,12 @@ void BlockShakeDown(int A)
     // Block[A].ShakeY2 = -12; // Come back up
     // Block[A].ShakeY3 = 0;
 
+    s_Add_iBlock(A);
+
     Block[A].ShakeCounter = SHAKE_DOWNUP12_BEG;
     Block[A].ShakeOffset = 0;
 
-    if(A != iBlock[iBlocks])
-    {
-        iBlocks++;
-        iBlock[iBlocks] = A;
-    }
+    // previously, added to iBlock here
 }
 
 void BlockHitHard(int A)
