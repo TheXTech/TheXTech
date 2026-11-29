@@ -6,7 +6,7 @@ endif()
 
 add_library(PGE_FreeType INTERFACE)
 
-if(USE_SYSTEM_LIBS)
+if(USE_SYSTEM_LIBS OR VITA)
     add_library(FREETYPE_Local INTERFACE)
 
     find_package(Freetype REQUIRED)
