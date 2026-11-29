@@ -44,11 +44,12 @@ jobs:
             echo "available=false" >> $GITHUB_OUTPUT;
           fi
 
-      - name: Check for the upload support
+      - name: Check for the code signing support
         id: signing-check
         shell: bash
         run: |
-          if [[ "${{ secrets.ANDROID_KEYSTORE }}" != '' && \
+          if [[ "${{ github.event_name }}" != 'pull_request' && \
+                "${{ secrets.ANDROID_KEYSTORE }}" != '' && \
                 "${{ secrets.RELEASE_STORE_PASSWORD }}" != '' && \
                 "${{ secrets.RELEASE_KEY_PASSWORD }}" != '' && \
                 "${{ secrets.RELEASE_KEY_ALIAS }}" != '' ]];
