@@ -1671,9 +1671,6 @@ if(VITA)
         target_link_libraries(A2XT_Int INTERFACE vitaGL vitashark)
     endif()
 
-    # Link Vita specific libraries to the generic interface.
-    target_link_libraries(A2XT_Int INTERFACE ${VITA_ADDTL_LIBS})
-
     # Set explicit flags for this project
     target_compile_definitions(thextech PRIVATE
         -DVITA -DNO_SCREENSHOT -DTHEXTECH_PRELOAD_LEVELS -DNO_INTPTROC)

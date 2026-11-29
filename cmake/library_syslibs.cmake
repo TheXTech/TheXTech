@@ -39,6 +39,34 @@ if(NINTENDO_3DS)
     )
 endif()
 
+if(VITA)
+    list(APPEND THEXTECH_SYSLIBS
+        # Audio libraries used from a system
+        opusfile opus ogg
+        # Other system libraries
+        debugnet mathneon
+        freetype
+        png jpeg m
+        bz2 zip z pthread
+        # Vita specific libs
+        SceCtrl_stub SceMotion_stub SceHid_stub SceRtc_stub SceNetCtl_stub SceNet_stub
+        SceLibKernel_stub ScePvf_stub SceAppMgr_stub SceAppUtil_stub ScePgf_stub
+        ScePower_stub SceCommonDialog_stub
+        SceGxm_stub SceDisplay_stub SceSysmodule_stub SceTouch_stub SceAudio_stub
+        SceAudioIn_stub vitashark SceShaccCg_stub SceSysmem_stub SceIofilemgr_stub
+        SceKernelThreadMgr_stub SceKernelDmacMgr_stub SceVshBridge_stub
+    )
+
+    if(THEXTECH_BUILD_GL_ES_MODERN)
+        list(APPEND THEXTECH_SYSLIBS
+            SceIme_stub
+            libIMGEGL_stub
+            libgpu_es4_ext_stub
+            libGLESv2_stub
+        )
+    endif()
+endif()
+
 if(NOT WIN32 AND NOT EMSCRIPTEN AND NOT APPLE AND NOT ANDROID AND NOT NINTENDO_SWITCH AND NOT NINTENDO_WIIU)
     if(THEXTECH_BUILD_GL_ES_MODERN AND NOT THEXTECH_BUILD_GL_DESKTOP_MODERN AND NOT THEXTECH_BUILD_GL_DESKTOP_LEGACY)
         find_library(_LIB_GL GLESv2)
