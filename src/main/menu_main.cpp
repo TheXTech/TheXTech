@@ -522,7 +522,7 @@ static void s_LoadWorldArchive(const std::string& archive)
     // confirm engine support
     std::string engine;
     ini.read("engine", engine, engine);
-    if(engine != "TheXTech")
+    if(engine != "TheXTech" && engine != "SMBX" && engine != "SMBXT")
     {
         pLogInfo("Episode [%s] not loaded; for incompatible engine [%s]", archive.c_str(), engine.c_str());
         return;

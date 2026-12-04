@@ -139,7 +139,7 @@ static AssetPack_t s_scan_asset_pack(const std::string& path, bool skip_graphics
         // confirm engine support
         std::string engine;
         ini.read("engine", engine, engine);
-        if(engine != "TheXTech")
+        if(engine != "TheXTech" && engine != "SMBXT")
         {
             pLogInfo("Asset pack [%s] not loaded; for incompatible engine [%s]", path.c_str(), engine.c_str());
             return ret;
