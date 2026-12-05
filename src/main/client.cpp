@@ -307,16 +307,14 @@ void NetworkClient::Connect(const char* host, int port)
 
     SDLNet_TCP_AddSocket(socket_set, tcp_data.socket);
 
+    // UDP currently doesn't build on Wii, and it seems to fail at runtime on Windows
 #ifndef __WII__
     udp_socket = SDLNet_UDP_Open(0);
-    if(!udp_socket || SDLNet_UDP_Bind(udp_socket, 0, &addr) != 0)
+    if(udp_socket && SDLNet_UDP_Bind(udp_socket, 0, &addr) == 0)
     {
-        Disconnect();
-        return;
+        // SDLNet_UDP_SetPacketLoss(udp_socket, 99);
+        SDLNet_UDP_AddSocket(socket_set, udp_socket);
     }
-
-    // SDLNet_UDP_SetPacketLoss(udp_socket, 99);
-    SDLNet_UDP_AddSocket(socket_set, udp_socket);
 #endif
 
     udp_packet = SDLNet_AllocPacket(256);
