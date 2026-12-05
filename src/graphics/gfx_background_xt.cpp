@@ -80,7 +80,7 @@ void DrawXTBackgroundLayer(StdPicture& source, const XTBackgroundLayer& layer, c
     if(!sourceHeight)
     {
         if(layer.frameStride)
-            sourceHeight = layer.frameStride;
+            sourceHeight = (int)layer.frameStride * 32;
         else
         {
             sourceHeight = source.h;
@@ -218,9 +218,9 @@ void DrawXTBackgroundLayer(StdPicture& source, const XTBackgroundLayer& layer, c
         unsigned frame_counter = CommonFrame_NotFrozen / layer.framespeed + layer.startingFrame;
         unsigned frame = frame_counter % frames;
         if((layer.flags & XTBackgroundLayer::FRAME_PINGPONG) && frame >= layer.frames)
-            frame = layer.frames * 2 - 1 - frame;
+            frame = layer.frames * 2 - 2 - frame;
 
-        frame_offset_y = (layer.frameStride ? layer.frameStride : sourceHeight) * frame;
+        frame_offset_y = ((layer.frameStride) ? (int)layer.frameStride * 32 : sourceHeight) * frame;
     }
 
     // step 6: calculate repeats
