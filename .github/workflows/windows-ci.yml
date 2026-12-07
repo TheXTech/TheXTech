@@ -202,9 +202,19 @@ jobs:
         ldd build/output/bin/thextech
 
     # ================================================================================================
+    - name: Check for code signing applying
+      if: github.event_name != 'pull_request'   # Everything but pull-requests
+      id: code-sign-allowed
+      shell: bash
+      run: |
+        if grep -qE "set\(THEXTECH_VERSION_REL\s+\"-dev\"\)" version.cmake; then
+          echo "dosign=false" >> $GITHUB_OUTPUT;
+        else
+          echo "dosign=true" >> $GITHUB_OUTPUT;
+        fi
 
     - name: "[SIGNING] Upload binaries"
-      if: github.event_name != 'pull_request'   # Everything but pull-requests
+      if: github.event_name != 'pull_request' && steps.code-sign-allowed.outputs.dosign == 'true'
       id: upload-binaries
       uses: actions/upload-artifact@v7
       with:
@@ -215,7 +225,7 @@ jobs:
         retention-days: 1
 
     - name: "[SIGNING] [RELEASE] Sign binaries with SignPath"
-      if: github.event_name == 'workflow_dispatch'  # Only manual builds
+      if: github.event_name == 'workflow_dispatch' && steps.code-sign-allowed.outputs.dosign == 'true'
       uses: signpath/github-action-submit-signing-request@v3
       with:
         api-token: '${{ secrets.SIGNPATH_API_TOKEN }}'
@@ -228,7 +238,7 @@ jobs:
         output-artifact-directory: 'build/output/bin/'
 
     - name: "[SIGNING] [TEST] Sign binaries with SignPath"
-      if: github.event_name == 'push' && github.event_name != 'pull_request'   # Push and not pull-requests
+      if: github.event_name == 'push' && github.event_name != 'pull_request' && steps.code-sign-allowed.outputs.dosign == 'true'
       uses: signpath/github-action-submit-signing-request@v3
       with:
         api-token: '${{ secrets.SIGNPATH_API_TOKEN }}'
