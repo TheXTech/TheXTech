@@ -267,13 +267,13 @@ void FileProc::addFileSave(std::string&& data, const std::string &outPath)
     {
         pLogCritical("FileProc::addFileSave: Failed to copy the outPath string! %s", e.what());
         delete task;
-        return;
+        throw std::bad_alloc();
     }
     catch(...)
     {
         pLogCritical("FileProc::addFileSave: Failed to copy the outPath string! (Unknown error)");
         delete task;
-        return;
+        throw std::bad_alloc();
     }
 
     task->type = FILE_TASK_WRITE;
@@ -293,13 +293,13 @@ void FileProc::addDeleteFile(const std::string &outPath)
     {
         pLogCritical("FileProc::addDeleteFile: Failed to copy the outPath string! %s", e.what());
         delete task;
-        return;
+        throw std::bad_alloc();
     }
     catch(...)
     {
         pLogCritical("FileProc::addDeleteFile: Failed to copy the outPath string! (Unknown error)");
         delete task;
-        return;
+        throw std::bad_alloc();
     }
 
     task->type = FILE_TASK_DELETE;
@@ -320,13 +320,13 @@ void FileProc::addCopyFile(const std::string &inPath, const std::string &outPath
     {
         pLogCritical("FileProc::addCopyFile: Failed to copy the inPath or outPath string! %s", e.what());
         delete task;
-        return;
+        throw std::bad_alloc();
     }
     catch(...)
     {
         pLogCritical("FileProc::addCopyFile: Failed to copy the inPath or outPath string! (Unknown error)");
         delete task;
-        return;
+        throw std::bad_alloc();
     }
 
     task->type = FILE_TASK_COPY;
