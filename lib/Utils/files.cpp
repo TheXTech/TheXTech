@@ -391,6 +391,11 @@ bool Files::copyFile(const std::string &to, const std::string &from, bool overri
         }
     }
 
+#ifdef __3DS__
+    if(statret == 0 && src_stat.st_size > 0 && finalSize != (size_t)src_stat.st_size)
+        ret = false; // The final size is not matches the source!
+#endif
+
     close(source);
     close(dest);
 #endif
