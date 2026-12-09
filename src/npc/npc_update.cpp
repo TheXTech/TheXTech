@@ -508,10 +508,25 @@ void UpdateNPCs()
                             NPC[numNPCs].TriggerTalk = NPC[A].TriggerTalk;
                             CheckSectionNPC(numNPCs);
                             syncLayers_NPC(numNPCs);
-                            if(NPC[numNPCs].TriggerActivate != EVENT_NONE)
-                                ProcEvent(NPC[numNPCs].TriggerActivate, 0);
-                            if(NPC[numNPCs].Type == NPCID_RANDOM_POWER)
-                                NPC[numNPCs].Type = RandomBonus();
+
+                            int newNpc = numNPCs;
+
+                            // disable layer smoke if there is a self-hide event
+                            if(g_config.fix_warp_gen_self_hide && NPC[newNpc].Effect == NPCEFF_WARP)
+                                NPC[newNpc].Hidden = true;
+
+                            if(NPC[newNpc].TriggerActivate != EVENT_NONE)
+                                ProcEvent(NPC[newNpc].TriggerActivate, 0);
+
+                            // restore the generated NPC if it has a self-hide event
+                            if(g_config.fix_warp_gen_self_hide && NPC[newNpc].Effect == NPCEFF_WARP)
+                            {
+                                NPC[newNpc].Hidden = false;
+                                NPC[newNpc].Killed = 0;
+                            }
+
+                            if(NPC[newNpc].Type == NPCID_RANDOM_POWER)
+                                NPC[newNpc].Type = RandomBonus();
                         }
                     }
                 }
