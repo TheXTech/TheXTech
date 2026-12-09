@@ -316,6 +316,10 @@ bool Files::fileExists(const std::string &path)
         std::wstring wpath = Str2WStr(path);
         return PathFileExistsW(wpath.c_str()) == TRUE;
     }
+#elif defined(__3DS__)
+    if(!Archives::has_prefix(path))
+        return ::access(path.c_str(), F_OK) == 0;
+
 #endif
 
     SDL_RWops *ops = Files::open_file(path, "rb");
@@ -356,27 +360,53 @@ bool Files::copyFile(const std::string &to, const std::string &from, bool overri
     char    buf[BUFSIZ];
     ssize_t size;
     ssize_t sizeOut;
+#ifdef __3DS__
+    size_t finalSize = 0;
+#endif
 
     int source  = open(from.c_str(), O_RDONLY, 0);
+
     if(source == -1)
         return false;
 
+#ifdef __3DS__
+    int dest    = open(to.c_str(), O_WRONLY | O_CREAT | O_DIRECT, 0640);
+#else
     int dest    = open(to.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0640);
+#endif
+
     if(dest == -1)
     {
         close(source);
         return false;
     }
 
+#ifdef __3DS__
+    struct stat src_stat;
+    int statret = fstat(source, &src_stat);
+
+    if(statret == 0 && src_stat.st_size > 0)
+        ftruncate(dest, src_stat.st_size);
+#endif
+
     while((size = read(source, buf, BUFSIZ)) > 0)
     {
         sizeOut = write(dest, buf, static_cast<size_t>(size));
+#ifdef __3DS__
+        finalSize += sizeOut;
+#endif
+
         if(sizeOut != size)
         {
             ret = false;
             break;
         }
     }
+
+#ifdef __3DS__
+    if(statret == 0 && src_stat.st_size > 0 && finalSize != (size_t)src_stat.st_size)
+        ret = false; // The final size is not matches the source!
+#endif
 
     close(source);
     close(dest);

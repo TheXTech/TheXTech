@@ -39,44 +39,6 @@
 #include "main/menu_main.h"
 #include "main/level_save_info.h"
 
-static char* s_escaped_strcpy(char* dest, char* end, const std::string& src)
-{
-    for(char c : src)
-    {
-        if(dest == end - 1 || dest == end)
-            return nullptr;
-
-        switch(c)
-        {
-        case '\n':
-            *(dest++) = '\\';
-            *(dest++) = 'n';
-            break;
-        case '\r':
-            *(dest++) = '\\';
-            *(dest++) = 'r';
-            break;
-        case '\"':
-        case ';':
-        case ':':
-        case '[':
-        case ']':
-        case ',':
-        case '%':
-        case '\\':
-            *(dest++) = '\\';
-            *(dest++) = c;
-            break;
-        default:
-            *(dest++) = c;
-            break;
-        }
-    }
-
-    return dest;
-}
-
-
 int g_totalFails = 0;
 DeathCounter gDeathCounter;
 
@@ -180,34 +142,7 @@ void DeathCounter::MarkDeath(bool write_save)
     mCurLevelDeaths++;
 
     if(write_save)
-    {
-        GamesaveAccess save_access;
-        if(save_access.savefile)
-        {
-            bool failed = false;
-            std::array<char, 384> buf;
-
-            // TODO: move this string processing code into PGE-FL/MDX in some efficient way
-            // update total fail count
-            int size = snprintf(buf.data(), 384, "SAVE_HEADER\nTF:%d;\nSAVE_HEADER_END\n", g_totalFails);
-            if((int)SDL_RWwrite(save_access.savefile, &buf[0], 1, size) != size)
-                failed = true;
-
-            if(!failed && info)
-            {
-                strcpy(buf.data(), "LEVEL_INFO\nL:\"");
-                char* dest = &buf[14];
-                char* buf_end = &buf[0] + buf.size();
-                dest = s_escaped_strcpy(dest, buf_end, FileNameFull);
-                if(dest)
-                    dest += snprintf(dest, buf_end - dest, "\";F:%d;\nLEVEL_INFO_END\n", info->fails);
-                size = dest - &buf[0];
-            }
-
-            if(failed || (int)SDL_RWwrite(save_access.savefile, &buf[0], 1, size) != size)
-                pLogCritical("Could not append fail to save file.");
-        }
-    }
+        GameSaveAppendFailCounter();
 }
 
 // READ RECORDS - Add death records from legacy file into death record list

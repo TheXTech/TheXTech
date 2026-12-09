@@ -24,16 +24,6 @@
 
 #include <string>
 
-struct SDL_RWops;
-
-struct GamesaveAccess final
-{
-    SDL_RWops* savefile;
-
-    GamesaveAccess();
-    ~GamesaveAccess();
-};
-
 void FindSaves();
 
 extern std::string makeGameSavePath(std::string episode, std::string saveFile);
@@ -49,7 +39,7 @@ void ClearGame(bool punnish = false);
 void DeleteSave(int world, int save);
 void CopySave(int world, int src, int dst);
 
-// close any open game save
-void CloseSave();
+void GameSaveAppendTimer();
+void GameSaveAppendFailCounter();
 
 #endif // GAME_SAVE_H

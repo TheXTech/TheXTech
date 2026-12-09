@@ -28,6 +28,10 @@
 #include "../script/luna/lunavarbank.h"
 #endif
 
+#ifdef PGE_FILE_PROC_SUPPORT
+#   include "main/file_proc.h"
+#endif
+
 #include <Utils/files.h>
 #include <DirManager/dirman.h>
 #include <AppPath/app_path.h>
@@ -43,22 +47,6 @@
 #include "menu_main.h"
 #include "saved_layers.h"
 
-
-static SDL_RWops* s_open_gamesave = nullptr;
-static bool s_preloaded = false;
-
-GamesaveAccess::GamesaveAccess()
-{
-    savefile = s_open_gamesave;
-    // TODO: lock here so that we can use threading to help with 3DS hang issues
-}
-
-GamesaveAccess::~GamesaveAccess()
-{
-    if(savefile)
-        Files::flush_file(savefile);
-    // TODO: unlock here
-}
 
 std::string makeGameSavePath(std::string epPath, std::string saveFile)
 {
@@ -129,6 +117,11 @@ static std::string s_legacy_save_path(const SelectWorld_t& w, int save_idx)
 
 void FindSaves()
 {
+#ifdef PGE_FILE_PROC_SUPPORT
+    // avoid any access while saving is still in progress
+    FileProc::waitFinished();
+#endif
+
 //    std::string newInput;
     const auto &w = SelectWorld[selWorld];
     GamesaveData f;
@@ -274,8 +267,6 @@ void SaveGame()
     if(Cheater || !selSave)
         return;
 
-    CloseSave();
-
     for(A = numPlayers; A >= 1; A--)
         SavedChar[Player[A].Character] = Player[A];
 
@@ -372,18 +363,23 @@ void SaveGame()
 
     ExportLevelSaveInfo(sav);
 
-    FILE* gamesave = Files::utf8_fopen(savePath.c_str(), "w+");
-    PGE_FileFormats_misc::TextFileOutput output(gamesave);
-    FileFormats::WriteExtendedSaveFile(output, sav);
-
-    s_open_gamesave = SDL_RWFromFP(gamesave, SDL_TRUE);
-    Files::flush_file(s_open_gamesave);
+#ifdef PGE_FILE_PROC_SUPPORT
+    // Perform the actual data write in a parallel queue thread
+    PGESTRING saveRaw;
+    FileFormats::WriteExtendedSaveFileRaw(sav, saveRaw);
+    // Write the new gamesave file
+    FileProc::addFileSave(std::move(saveRaw), savePath);
+    // Remove the gamesave locker of legacy file
+    FileProc::addDeleteFile(legacyGamesaveLocker);
+#else
+    FileFormats::WriteExtendedSaveFileF(savePath, sav);
 
     if(Files::fileExists(legacyGamesaveLocker))
         Files::deleteFile(legacyGamesaveLocker); // Remove the gamesave locker of legacy file
+#endif
 
     // Also, save the speed-running states
-    speedRun_saveStats();
+    // speedRun_saveStats(); // Unnecessary since it was been already saved above in the normal way
 
     AppPathManager::syncFs();
 }
@@ -391,7 +387,10 @@ void SaveGame()
 #ifdef THEXTECH_ENABLE_SDL_NET
 void PreloadGame()
 {
-    CloseSave();
+#ifdef PGE_FILE_PROC_SUPPORT
+    // avoid any access while saving is still in progress
+    FileProc::waitFinished();
+#endif
 
     XMessage::g_session.save_present = 0;
     XMessage::g_session.save_data.clear();
@@ -417,10 +416,7 @@ void PreloadGame()
     if(Files::fileExists(savePath))
     {
         XMessage::g_session.save_present = 2;
-
-        s_preloaded = true;
-        s_open_gamesave = Files::open_file(savePath, "r+");
-        temp_save_data = Files::load_file(s_open_gamesave);
+        temp_save_data = Files::load_file(savePath);
     }
     else if(!Files::fileExists(legacySaveLocker) && Files::fileExists(savePathOld))
     {
@@ -434,7 +430,6 @@ void PreloadGame()
     }
 
     XMessage::g_session.save_data.assign(temp_save_data.c_str(), temp_save_data.size());
-
 }
 #endif // #ifdef THEXTECH_ENABLE_SDL_NET
 
@@ -453,7 +448,6 @@ void LoadGame()
     else
         return;
 #else // #ifdef THEXTECH_ENABLE_SDL_NET
-    CloseSave();
 
     const auto &w = SelectWorld[selWorld];
 
@@ -464,12 +458,7 @@ void LoadGame()
                                                     fmt::format_ne("save{0}.nosave", selSave));
 
     if(Files::fileExists(savePath))
-    {
-        s_open_gamesave = Files::open_file(savePath, "r+");
-        PGE_FileFormats_misc::RWopsTextInput inp(s_open_gamesave);
-        inp.noClose();
-        FileFormats::ReadExtendedSaveFile(inp, sav);
-    }
+        FileFormats::ReadExtendedSaveFileF(savePath, sav);
     else if(!Files::fileExists(legacySaveLocker) && Files::fileExists(savePathOld))
         FileFormats::ReadSMBX64SavFileF(savePathOld, sav);
     else
@@ -619,12 +608,6 @@ void LoadGame()
 
 void ClearGame(bool punnish)
 {
-    // allow a single call to ClearGame when preloaded
-    if(s_preloaded)
-        s_preloaded = false;
-    else
-        CloseSave();
-
     curWorldMusic = 0;
     curWorldMusicFile.clear();
 
@@ -697,8 +680,12 @@ void DeleteSave(int world, int save)
     // Clear all files in list
     for(auto &s : deleteList)
     {
+#ifdef PGE_FILE_PROC_SUPPORT
+        FileProc::addDeleteFile(s);
+#else
         if(Files::fileExists(s))
             Files::deleteFile(s);
+#endif
     }
 
     std::string legacySave = s_legacy_save_path(w, save);
@@ -708,13 +695,18 @@ void DeleteSave(int world, int save)
     // If legacy gamesave file exists, make the locker file to make illusion that old file got been removed
     if(Files::fileExists(legacySave))
     {
+        const char s[] = "If this file exists, the Vanilla \"save*.sav\" inside the episode folder is ignored.";
+#ifdef PGE_FILE_PROC_SUPPORT
+        std::string out(s);
+        FileProc::addFileSave(std::move(out), legacySaveLocker);
+#else
         auto *f = Files::open_file(legacySaveLocker, "wb");
         if(f)
         {
-            const char s[] = "If this file exists, the Vanilla \"save*.sav\" inside the episode folder is ignored.";
             SDL_RWwrite(f, s, 1, sizeof(s) - 1);
             SDL_RWclose(f);
         }
+#endif
     }
 
 #undef AddFile
@@ -731,7 +723,12 @@ static void copySaveFile(const SelectWorld_t& w, const char*file_mask, int src, 
                                                fmt::format_ne(file_mask, src));
     std::string filePathDst = makeGameSavePath(w.WorldFilePath,
                                                fmt::format_ne(file_mask, dst));
+
+#ifdef PGE_FILE_PROC_SUPPORT
+    FileProc::addCopyFile(filePathSrc, filePathDst);
+#else
     Files::copyFile(filePathDst, filePathSrc, true);
+#endif
 }
 
 void CopySave(int world, int src, int dst)
@@ -757,31 +754,172 @@ void CopySave(int world, int src, int dst)
             succ = FileFormats::ReadSMBX64SavFileF(savePathOld, sav);
 
         if(succ)
+        {
+#ifdef PGE_FILE_PROC_SUPPORT
+            std::string out_data;
+            FileFormats::WriteExtendedSaveFileRaw(sav, out_data);
+            FileProc::addFileSave(std::move(out_data), savePathSrc);
+#else
             FileFormats::WriteExtendedSaveFileF(savePathSrc, sav);
+#endif
+        }
 
+#ifdef PGE_FILE_PROC_SUPPORT
+        FileProc::addDeleteFile(legacySaveLocker);
+#else
         if(Files::fileExists(legacySaveLocker))
             Files::deleteFile(legacySaveLocker);
+#endif
     }
 
+#ifdef PGE_FILE_PROC_SUPPORT
+    FileProc::addCopyFile(savePathSrc, savePathDst);
+#else
     Files::copyFile(savePathDst, savePathSrc, true);
+#endif
 
     copySaveFile(w, "timers{0}.ini", src, dst);
     copySaveFile(w, "fails-{0}.rip", src, dst);
     copySaveFile(w, "deaths-{0}.rip", src, dst);
     copySaveFile(w, "demos-{0}.dmo", src, dst);
 
-#ifdef __EMSCRIPTEN__
+#ifndef PGE_FILE_PROC_SUPPORT
     AppPathManager::syncFs();
 #endif
 }
 
-void CloseSave()
+void GameSaveAppendTimer()
 {
-    s_preloaded = false;
+    if(!selSave || SaveSlotInfo[selSave].Progress < 0)
+        return;
 
-    if(s_open_gamesave)
+    const auto &w = SelectWorld[selWorld];
+
+    std::string savePath = makeGameSavePath(w.WorldFilePath,
+                                            fmt::format_ne("save{0}.savx", selSave));
+    std::string legacyGamesaveLocker = makeGameSavePath(w.WorldFilePath,
+                                                        fmt::format_ne("save{0}.nosave", selSave));
+
+    if(!Files::fileExists(savePath))
+        SaveGame(); // Create a gamesave file if it doesn't exists
+
+    // TODO: move this string processing code into PGE-FL/MDX in some efficient way
+    char buf[64];
+    int size = SDL_snprintf(buf, 64, "SAVE_HEADER\nSR:%ld;\nSAVE_HEADER_END\n", (long)g_speedrunTicks);
+
+#ifdef PGE_FILE_PROC_SUPPORT
+    FileProc::addFileDataAppend(std::string(buf, size), savePath);
+    FileProc::addDeleteFile(legacyGamesaveLocker);
+#else
+    SDL_RWops *saveOut = SDL_RWFromFile(savePath.c_str(), "w+");
+    if(saveOut)
     {
-        SDL_RWclose(s_open_gamesave);
-        s_open_gamesave = nullptr;
+        if((int)SDL_RWwrite(saveOut, buf, 1, size) != size)
+            pLogCritical("Could not append speedrun timer to save file.");
+
+        SDL_RWclose(saveOut);
     }
+    else
+        pLogCritical("Could not open a save file for append speedrun timer to save file.");
+
+    if(Files::fileExists(legacyGamesaveLocker))
+        Files::deleteFile(legacyGamesaveLocker); // Remove the gamesave locker of legacy file
+#endif
+}
+
+
+static char* s_escaped_strcpy(char* dest, char* end, const std::string& src)
+{
+    for(char c : src)
+    {
+        if(dest == end - 1 || dest == end)
+            return nullptr;
+
+        switch(c)
+        {
+        case '\n':
+            *(dest++) = '\\';
+            *(dest++) = 'n';
+            break;
+        case '\r':
+            *(dest++) = '\\';
+            *(dest++) = 'r';
+            break;
+        case '\"':
+        case ';':
+        case ':':
+        case '[':
+        case ']':
+        case ',':
+        case '%':
+        case '\\':
+            *(dest++) = '\\';
+            *(dest++) = c;
+            break;
+        default:
+            *(dest++) = c;
+            break;
+        }
+    }
+
+    return dest;
+}
+
+void GameSaveAppendFailCounter()
+{
+    if(!selSave || SaveSlotInfo[selSave].Progress < 0)
+        return;
+
+    const auto &w = SelectWorld[selWorld];
+
+    std::string savePath = makeGameSavePath(w.WorldFilePath,
+                                            fmt::format_ne("save{0}.savx", selSave));
+    std::string legacyGamesaveLocker = makeGameSavePath(w.WorldFilePath,
+                                                        fmt::format_ne("save{0}.nosave", selSave));
+
+    if(!Files::fileExists(savePath))
+        SaveGame(); // Create a gamesave file if it doesn't exists
+
+    LevelSaveInfo_t *info = CurSaveInfo();
+
+    std::array<char, 1024> buf;
+
+    // TODO: move this string processing code into PGE-FL/MDX in some efficient way
+    // update total fail count
+    int size = SDL_snprintf(buf.data(), buf.size(), "SAVE_HEADER\nTF:%d;\nSAVE_HEADER_END\n", g_totalFails);
+
+    if(info)
+    {
+        const char *linfo = "LEVEL_INFO\nL:\"";
+        const size_t linfo_len = 14; // SDL_strlen(linfo);
+
+        SDL_strlcat(buf.data(), linfo, buf.size());
+        char *dest = &buf[size + linfo_len];
+        char *buf_end = buf.data() + buf.size();
+
+        dest = s_escaped_strcpy(dest, buf_end, FileNameFull);
+
+        if(dest)
+            dest += SDL_snprintf(dest, buf_end - dest, "\";F:%d;\nLEVEL_INFO_END\n", info->fails);
+
+        size += dest - &buf[size];
+    }
+
+#ifdef PGE_FILE_PROC_SUPPORT
+    FileProc::addFileDataAppend(std::string(buf.data(), size), savePath);
+    FileProc::addDeleteFile(legacyGamesaveLocker);
+#else
+    SDL_RWops *saveOut = SDL_RWFromFile(savePath.c_str(), "w+");
+
+    if(saveOut)
+    {
+        if((int)SDL_RWwrite(saveOut, &buf[0], 1, size) != size)
+            pLogCritical("Could not append fail to save file.");
+
+        SDL_RWclose(saveOut);
+    }
+
+    if(Files::fileExists(legacyGamesaveLocker))
+        Files::deleteFile(legacyGamesaveLocker); // Remove the gamesave locker of legacy file
+#endif
 }

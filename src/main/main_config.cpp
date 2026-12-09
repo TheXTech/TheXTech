@@ -25,8 +25,12 @@
 #include "../config.h"
 #include "../controls.h"
 
+#ifdef PGE_FILE_PROC_SUPPORT
+#   include "main/file_proc.h"
+#endif
+
 #ifdef THEXTECH_ENABLE_SDL_NET
-#include "main/client_methods.h"
+#   include "main/client_methods.h"
 #endif
 
 #include "core/render.h"
@@ -191,8 +195,14 @@ void SaveConfig()
 
     g_config_game_user.SaveToIni(&config);
 
+#ifdef PGE_FILE_PROC_SUPPORT
+    std::string outData;
+    config.writeIniMemory(outData);
+    FileProc::addFileSave(std::move(outData), configPath);
+#else
     config.writeIniFile();
     AppPathManager::syncFs();
+#endif
 
     pLogDebug("Saved config: %s", configPath.c_str());
 }

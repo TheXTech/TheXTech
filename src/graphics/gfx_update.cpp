@@ -66,12 +66,16 @@
 #include "graphics/gfx_camera.h"
 #include "graphics/gfx_keyhole.h"
 
+#ifdef PGE_FILE_PROC_SUPPORT
+#   include "main/file_proc.h"
+#endif
+
 #ifdef THEXTECH_BUILD_GL_MODERN
-#    include "core/opengl/gl_program_bank.h"
+#   include "core/opengl/gl_program_bank.h"
 #endif
 
 #ifdef THEXTECH_ENABLE_SDL_NET
-#    include "main/client_methods.h"
+#   include "main/client_methods.h"
 #endif
 
 #include <fmt_format_ne.h>
@@ -3132,6 +3136,11 @@ void UpdateGraphicsMeta()
     DrawDeviceBattery();
 
     speedRun_renderTimer();
+
+#ifdef PGE_FILE_PROC_SUPPORT
+    if(FileProc::isActive())
+        FileProc::drawDisquette();
+#endif
 
     if(PrintFPS > 0 && g_config.show_fps)
         SuperPrint(std::to_string(PrintFPS), 1, XRender::TargetOverscanX + 8, 8, {0, 255, 0});
