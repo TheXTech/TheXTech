@@ -798,11 +798,6 @@ void GameSaveAppendTimer()
 
     std::string savePath = makeGameSavePath(w.WorldFilePath,
                                             fmt::format_ne("save{0}.savx", selSave));
-    std::string legacyGamesaveLocker = makeGameSavePath(w.WorldFilePath,
-                                                        fmt::format_ne("save{0}.nosave", selSave));
-
-    if(!Files::fileExists(savePath))
-        SaveGame(); // Create a gamesave file if it doesn't exists
 
     // TODO: move this string processing code into PGE-FL/MDX in some efficient way
     char buf[64];
@@ -810,7 +805,6 @@ void GameSaveAppendTimer()
 
 #ifdef PGE_FILE_PROC_SUPPORT
     FileProc::addFileDataAppend(std::string(buf, size), savePath);
-    FileProc::addDeleteFile(legacyGamesaveLocker);
 #else
     SDL_RWops *saveOut = SDL_RWFromFile(savePath.c_str(), "r+");
 
@@ -824,10 +818,7 @@ void GameSaveAppendTimer()
         SDL_RWclose(saveOut);
     }
     else
-        pLogCritical("Could not open a save file for append speedrun timer to save file.");
-
-    if(Files::fileExists(legacyGamesaveLocker))
-        Files::deleteFile(legacyGamesaveLocker); // Remove the gamesave locker of legacy file
+        pLogInfo("Could not open a save file for append speedrun timer to save file (new gamesave)?");
 #endif
 }
 
@@ -878,11 +869,6 @@ void GameSaveAppendFailCounter()
 
     std::string savePath = makeGameSavePath(w.WorldFilePath,
                                             fmt::format_ne("save{0}.savx", selSave));
-    std::string legacyGamesaveLocker = makeGameSavePath(w.WorldFilePath,
-                                                        fmt::format_ne("save{0}.nosave", selSave));
-
-    if(!Files::fileExists(savePath))
-        SaveGame(); // Create a gamesave file if it doesn't exists
 
     LevelSaveInfo_t *info = CurSaveInfo();
 
@@ -913,7 +899,6 @@ void GameSaveAppendFailCounter()
 
 #ifdef PGE_FILE_PROC_SUPPORT
     FileProc::addFileDataAppend(std::string(buf.data(), size), savePath);
-    FileProc::addDeleteFile(legacyGamesaveLocker);
 #else
     SDL_RWops *saveOut = SDL_RWFromFile(savePath.c_str(), "r+");
 
@@ -926,8 +911,5 @@ void GameSaveAppendFailCounter()
 
         SDL_RWclose(saveOut);
     }
-
-    if(Files::fileExists(legacyGamesaveLocker))
-        Files::deleteFile(legacyGamesaveLocker); // Remove the gamesave locker of legacy file
 #endif
 }
