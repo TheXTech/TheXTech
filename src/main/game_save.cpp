@@ -812,9 +812,12 @@ void GameSaveAppendTimer()
     FileProc::addFileDataAppend(std::string(buf, size), savePath);
     FileProc::addDeleteFile(legacyGamesaveLocker);
 #else
-    SDL_RWops *saveOut = SDL_RWFromFile(savePath.c_str(), "w+");
+    SDL_RWops *saveOut = SDL_RWFromFile(savePath.c_str(), "r+");
+
     if(saveOut)
     {
+        SDL_RWseek(saveOut, 0, RW_SEEK_END);
+
         if((int)SDL_RWwrite(saveOut, buf, 1, size) != size)
             pLogCritical("Could not append speedrun timer to save file.");
 
@@ -912,10 +915,12 @@ void GameSaveAppendFailCounter()
     FileProc::addFileDataAppend(std::string(buf.data(), size), savePath);
     FileProc::addDeleteFile(legacyGamesaveLocker);
 #else
-    SDL_RWops *saveOut = SDL_RWFromFile(savePath.c_str(), "w+");
+    SDL_RWops *saveOut = SDL_RWFromFile(savePath.c_str(), "r+");
 
     if(saveOut)
     {
+        SDL_RWseek(saveOut, 0, RW_SEEK_END);
+
         if((int)SDL_RWwrite(saveOut, &buf[0], 1, size) != size)
             pLogCritical("Could not append fail to save file.");
 

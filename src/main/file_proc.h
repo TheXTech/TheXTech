@@ -32,7 +32,10 @@ void waitFinished();
 void drawDisquette();
 
 void addFileSave(std::string&& data, const std::string &outPath);
+
+// NOTE: this is a no-op if outPath does not exist at the time of access
 void addFileDataAppend(std::string&& data, const std::string &outPath);
+
 void addDeleteFile(const std::string &outPath);
 void addCopyFile(const std::string &inPath, const std::string &outPath);
 

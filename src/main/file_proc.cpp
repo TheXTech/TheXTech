@@ -163,29 +163,26 @@ static int s_fileQueue(void *)
         case FILE_TASK_APPEND:
         {
 #ifdef __3DS__
-            int dst = open(task->out_path.c_str(), O_WRONLY | O_CREAT | O_APPEND | O_DIRECT);
+            int dst = open(task->out_path.c_str(), O_WRONLY | O_APPEND | O_DIRECT);
 
             if(dst)
             {
-                struct stat src_stat;
-                int statret = fstat(dst, &src_stat);
-
                 ssize_t wrote = write(dst, task->out_data.c_str(), task->out_data.size());
 
                 if(wrote < (ssize_t)task->out_data.size())
                     pLogWarning("Failed to append data into file: %s", task->out_path.c_str());
-                else
-                    ftruncate(dst, wrote + (statret ? src_stat.st_size : 0));
 
                 close(dst);
             }
             else
-                pLogWarning("Unable to open file for append: %s", task->out_path.c_str());
+                pLogInfo("Unable to open file for append: %s", task->out_path.c_str());
 #else
-            SDL_RWops *dst = SDL_RWFromFile(task->out_path.c_str(), "w+");
+            SDL_RWops *dst = SDL_RWFromFile(task->out_path.c_str(), "r+");
 
             if(dst)
             {
+                SDL_RWseek(dst, 0, RW_SEEK_END);
+
                 size_t wrote = SDL_RWwrite(dst, task->out_data.c_str(), 1, task->out_data.size());
 
                 if(wrote < task->out_data.size())
@@ -196,7 +193,7 @@ static int s_fileQueue(void *)
                 AppPathManager::syncFs();
             }
             else
-                pLogWarning("Unable to open file for append: %s", task->out_path.c_str());
+                pLogInfo("Unable to open file for append: %s", task->out_path.c_str());
 #endif
             break;
         }
