@@ -397,26 +397,42 @@ resume_Activation:
                 {
                     NPCGeneratorMakeNew(A);
 
-                    if(NPC[numNPCs].TriggerActivate != EVENT_NONE)
+                    int newNpc;
+                    newNpc = numNPCs;
+
+                    // disable layer smoke if there is a self-hide event
+                    if(g_config.fix_warp_gen_self_hide && NPC[newNpc].Effect == NPCEFF_WARP)
+                        NPC[newNpc].Hidden = true;
+
+                    if(NPC[newNpc].TriggerActivate != EVENT_NONE)
                     {
                         eventindex_t resume_index;
-                        resume_index = ProcEvent_Safe(false, NPC[numNPCs].TriggerActivate, 0);
+                        resume_index = ProcEvent_Safe(false, NPC[newNpc].TriggerActivate, 0);
                         while(resume_index != EVENT_NONE)
                         {
                             g_gameLoopInterrupt.C = resume_index;
+                            g_gameLoopInterrupt.D = newNpc;
                             g_gameLoopInterrupt.site = GameLoopInterrupt::UpdateNPCs_Activation_Generator;
                             goto interrupt_Activation;
 
 resume_Activation_Generator:
                             resume_index = g_gameLoopInterrupt.C;
+                            newNpc = g_gameLoopInterrupt.D;
                             g_gameLoopInterrupt.site = GameLoopInterrupt::None;
 
                             resume_index = ProcEvent_Safe(true, resume_index, 0);
                         }
                     }
 
-                    if(NPC[numNPCs].Type == NPCID_RANDOM_POWER)
-                        NPC[numNPCs].Type = RandomBonus();
+                    // restore the generated NPC if it has a self-hide event
+                    if(g_config.fix_warp_gen_self_hide && NPC[newNpc].Effect == NPCEFF_WARP)
+                    {
+                        NPC[newNpc].Hidden = false;
+                        NPC[newNpc].Killed = 0;
+                    }
+
+                    if(NPC[newNpc].Type == NPCID_RANDOM_POWER)
+                        NPC[newNpc].Type = RandomBonus();
                 }
             }
 

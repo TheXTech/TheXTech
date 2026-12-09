@@ -1006,6 +1006,10 @@ public:
     opt<bool> fix_vehicle_item_loss{this, defaults(true), {CompatClass::critical_update, false}, Scope::CreatorFile,
         "fix-vehicle-item-loss", "Fix vehicle item loss", "Prevents risk of losing items when entering vehicle"};
 
+    // 1.7.4.3
+    opt<bool> fix_warp_gen_self_hide{this, defaults(true), {CompatClass::standard_update, false}, Scope::CreatorFile,
+        "fix-warp-gen-self-hide", "Fix warp gen self hide", "Allows warp generator NPCs to hide the generator on activation without hiding self."};
+
     // 1.7.5
     opt<bool> new_conveyor_belts{this, defaults(true), {CompatClass::standard_update, false}, Scope::Creator,
         "new-conveyor-belts", "New conveyor belts", "Update belts to faster and more stable logic"};
