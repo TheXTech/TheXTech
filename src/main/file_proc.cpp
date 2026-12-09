@@ -224,8 +224,7 @@ static int s_fileQueue(void *)
         }
         }
 
-        if(task)
-            delete task;
+        delete task;
 
         AppPathManager::syncFs();
     }

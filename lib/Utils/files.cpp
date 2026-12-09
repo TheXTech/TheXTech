@@ -319,7 +319,6 @@ bool Files::fileExists(const std::string &path)
 #elif defined(__3DS__)
     if(!Archives::has_prefix(path))
         return ::access(path.c_str(), F_OK) == 0;
-
 #endif
 
     SDL_RWops *ops = Files::open_file(path, "rb");
