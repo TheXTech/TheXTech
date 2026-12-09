@@ -38,6 +38,7 @@
 #include <PGE_File_Formats/file_formats.h>
 #include <fmt_format_ne.h>
 #include <IniProcessor/ini_processing.h>
+#include "sdl_proxy/sdl_stdinc.h"
 #include <SDL2/SDL_rwops.h>
 #include <script/luna/lunacounter.h>
 #include <Logger/logger.h>

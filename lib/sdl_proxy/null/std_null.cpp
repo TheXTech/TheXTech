@@ -19,6 +19,7 @@
  */
 
 #include "../sdl_timer.h"
+#include "../sdl_stdinc.h"
 
 uint32_t curTime = 0u;
 
@@ -35,4 +36,62 @@ uint64_t SDL_GetMicroTicks()
 void SDL_Delay(int ms)
 {
    (void)ms;
+}
+
+// Implementation copied from https://cvsweb.openbsd.org/checkout/src/lib/libc/string/strlcpy.c?rev=1.16&content-type=text/x-cvsweb-markup
+/*
+ * Copy string src to buffer dst of size dsize.  At most dsize-1
+ * chars will be copied.  Always NUL terminates (unless dsize == 0).
+ * Returns strlen(src); if retval >= dsize, truncation occurred.
+ */
+size_t SDL_strlcpy(char *dst, const char *src, size_t maxlen)
+{
+    size_t srclen = strlen(src);
+
+    if(maxlen > 0)
+    {
+        size_t len = srclen < maxlen - 1 ? srclen : maxlen - 1;
+        memcpy(dst, src, len);
+        dst[len] = '\0';
+    }
+
+    return srclen;
+}
+
+// Copied from https://cvsweb.openbsd.org/checkout/src/lib/libc/string/strlcat.c?rev=1.16&content-type=text/x-cvsweb-markup
+/*
+ * Appends src to string dst of size dsize (unlike strncat, dsize is the
+ * full size of dst, not space left).  At most dsize-1 characters
+ * will be copied.  Always NUL terminates (unless dsize <= strlen(dst)).
+ * Returns strlen(src) + MIN(dsize, strlen(initial dst)).
+ * If retval >= dsize, truncation occurred.
+ */
+size_t SDL_strlcat(char *dst, const char *src, size_t dsize)
+{
+    const char *odst = dst;
+    const char *osrc = src;
+    size_t n = dsize;
+    size_t dlen;
+
+    /* Find the end of dst and adjust bytes left but don't go past end. */
+    while(n-- != 0 && *dst != '\0')
+        dst++;
+
+    dlen = dst - odst;
+    n = dsize - dlen;
+
+    if(n-- == 0)
+        return(dlen + strlen(src));
+    while (*src != '\0')
+    {
+        if(n != 0)
+        {
+            *dst++ = *src;
+            n--;
+        }
+        src++;
+    }
+    *dst = '\0';
+
+    return dlen + (src - osrc);	/* count does not include NUL */
 }

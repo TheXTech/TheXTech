@@ -56,18 +56,6 @@ inline char* SDL_strstr(char* haystack, const char* needle)
     return strstr(haystack, needle);
 }
 
-inline size_t SDL_strlcpy(char* dst, const char* src, size_t maxlen)
-{
-    size_t srclen = strlen(src);
-    if(maxlen > 0)
-    {
-        size_t len = srclen < maxlen - 1 ? srclen : maxlen - 1;
-        memcpy(dst, src, len);
-        dst[len] = '\0';
-    }
-    return srclen;
-}
-
 inline double SDL_pow(double x, double y)
 {
     return std::pow(x, y);

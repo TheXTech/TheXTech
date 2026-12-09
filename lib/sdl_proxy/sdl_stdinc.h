@@ -113,6 +113,9 @@ inline int SDL_abs(int i)
     return (i < 0) ? -i : i;
 }
 
+extern size_t SDL_strlcpy(char *dst, const char *src, size_t dsize);
+extern size_t SDL_strlcat(char *dst, const char *src, size_t dsize);
+
 SDL_IMPORT(malloc)
 SDL_IMPORT(free)
 
