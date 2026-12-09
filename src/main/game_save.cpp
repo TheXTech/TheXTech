@@ -894,10 +894,12 @@ void GameSaveAppendFailCounter()
         const char *linfo = "LEVEL_INFO\nL:\"";
         const size_t linfo_len = 14; // SDL_strlen(linfo);
 
-        SDL_strlcat(buf.data(), linfo, buf.size());
+        // copy linfo after the overall fail count
+        SDL_memcpy(buf.data() + size, linfo, linfo_len);
+
+        // escape and copy the level name after the open "
         char *dest = &buf[size + linfo_len];
         char *buf_end = buf.data() + buf.size();
-
         dest = s_escaped_strcpy(dest, buf_end, FileNameFull);
 
         if(dest)
