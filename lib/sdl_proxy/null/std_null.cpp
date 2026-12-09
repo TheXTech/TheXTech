@@ -38,12 +38,6 @@ void SDL_Delay(int ms)
    (void)ms;
 }
 
-// Implementation copied from https://cvsweb.openbsd.org/checkout/src/lib/libc/string/strlcpy.c?rev=1.16&content-type=text/x-cvsweb-markup
-/*
- * Copy string src to buffer dst of size dsize.  At most dsize-1
- * chars will be copied.  Always NUL terminates (unless dsize == 0).
- * Returns strlen(src); if retval >= dsize, truncation occurred.
- */
 size_t SDL_strlcpy(char *dst, const char *src, size_t maxlen)
 {
     size_t srclen = strlen(src);
