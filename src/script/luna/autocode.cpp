@@ -19,7 +19,6 @@
  */
 
 #include <list>
-#include <sstream>
 #include <unordered_map>
 
 #include <Logger/logger.h>
@@ -1524,13 +1523,8 @@ void Autocode::HeartSystem() const
         else if(sheath->Hearts == 0)
             gAutoMan.m_Hearts = 0;
 
-        std::stringstream gAutoMan_m_Hearts;
-        gAutoMan_m_Hearts << (long long)gAutoMan.m_Hearts;
         // Display life stuff on screen
-        Renderer::Get().AddOp(new RenderStringOp(std::string(
-                                  std::string("HP: ") + std::string(gAutoMan_m_Hearts.str())
-                              )
-                              , 3, (float)Target, (float)Param1));
+        Renderer::Get().AddOp(new RenderStringOp(fmt::sprintf_ne("HP: %d", gAutoMan.m_Hearts), 3, (float)Target, (float)Param1));
     }//if heartuser
 }
 
