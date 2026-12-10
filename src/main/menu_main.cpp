@@ -114,6 +114,7 @@ static constexpr int c_menuItemSavesCopy = maxSaveSlots;
 static constexpr int c_menuItemSavesDelete = maxSaveSlots + 1;
 static constexpr int c_menuSavesOffsetY = (maxSaveSlots - 3) * 30;
 
+static bool s_save_info_dirty = false;
 static uint8_t s_episode_playstyle = 0;
 static uint8_t s_episode_speedrun_mode = 0;
 
@@ -267,6 +268,8 @@ int mainMenuPlaystyle()
 
 static void s_change_save_item()
 {
+    s_save_info_dirty = false;
+
     if(MenuCursor < 0 || MenuCursor >= maxSaveSlots)
         return;
 
@@ -343,19 +346,32 @@ static int FindWorldsThread(void *)
     FindWorlds();
     return 0;
 }
-#   if defined(PGE_FILE_PROC_SUPPORT)
+
 static int FindSavesThread(void *)
 {
+#   if defined(PGE_FILE_PROC_SUPPORT)
     while(FileProc::isActive())
         PGE_Delay(1);
+#   endif
 
     FindSaves();
 
     SDL_AtomicSet(&loading, 0);
     return 0;
 }
-#   endif
 #endif
+
+void Launch_FindSaves()
+{
+#if !defined(PGE_NO_THREADING) && defined(PGE_FILE_PROC_SUPPORT)
+    SDL_AtomicSet(&loadingProgrssMax, 0);
+    SDL_AtomicSet(&loading, 1);
+    loadingThread = SDL_CreateThread(FindSavesThread, "FindSaves", nullptr);
+    SDL_DetachThread(loadingThread);
+#else
+    FindSaves();
+#endif
+}
 
 #if (defined(__APPLE__) && defined(USE_BUNDLED_ASSETS)) || defined(FIXED_ASSETS_PATH) || defined(__EMSCRIPTEN__)
 #   define CAN_WRITE_APPPATH_WORLDS false
@@ -1471,12 +1487,11 @@ bool mainMenuUpdate()
                 {
                     LoadCustomPlayerPreviews(Files::dirname(SelectWorld[selWorld].WorldFilePath).c_str());
 
-                    FindSaves();
-
                     MenuMode *= MENU_SELECT_SLOT_BASE;
                     MenuCursor = 0;
+                    s_save_info_dirty = true;
 
-                    s_change_save_item();
+                    Launch_FindSaves();
                 }
 
                 MenuCursorCanMove = false;
@@ -1494,6 +1509,9 @@ bool mainMenuUpdate()
                 if(MenuCursor != old_item)
                     s_change_save_item();
             }
+
+            if(s_save_info_dirty)
+                s_change_save_item();
 
             // new mode selection logic
             if(MenuCursor >= 0 && MenuCursor < maxSaveSlots && SaveSlotInfo[MenuCursor + 1].ConfigDefaults == 0)
@@ -1685,17 +1703,12 @@ bool mainMenuUpdate()
                         PlaySoundMenu(SFX_Transform);
                         menuCopySaveDst = slot;
                         CopySave(selWorld, menuCopySaveSrc, menuCopySaveDst);
-#if !defined(PGE_NO_THREADING) && defined(PGE_FILE_PROC_SUPPORT)
-                        SDL_AtomicSet(&loadingProgrssMax, 0);
-                        SDL_AtomicSet(&loading, 1);
-                        loadingThread = SDL_CreateThread(FindSavesThread, "FindSaves", nullptr);
-                        SDL_DetachThread(loadingThread);
-#else
-                        FindSaves();
-#endif
+
                         MenuMode -= MENU_SELECT_SLOT_COPY_S2_ADD;
                         MenuCursor = c_menuItemSavesCopy;
                         MenuCursorCanMove = false;
+
+                        Launch_FindSaves();
                     }
                 }
             }
@@ -1728,17 +1741,12 @@ bool mainMenuUpdate()
                 {
                     MenuMode -= MENU_SELECT_SLOT_DELETE_ADD;
                     DeleteSave(selWorld, (MenuCursor + 1));
-#if !defined(PGE_NO_THREADING) && defined(PGE_FILE_PROC_SUPPORT)
-                    SDL_AtomicSet(&loadingProgrssMax, 0);
-                    SDL_AtomicSet(&loading, 1);
-                    loadingThread = SDL_CreateThread(FindSavesThread, "FindSaves", nullptr);
-                    SDL_DetachThread(loadingThread);
-#else
-                    FindSaves();
-#endif
+
                     MenuCursor = c_menuItemSavesDelete;
                     PlaySoundMenu(SFX_LavaMonster);
                     MenuCursorCanMove = false;
+
+                    Launch_FindSaves();
                 }
             }
 
