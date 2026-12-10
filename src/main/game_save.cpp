@@ -791,7 +791,7 @@ void CopySave(int world, int src, int dst)
 
 void GameSaveAppendTimer()
 {
-    if(!selSave || SaveSlotInfo[selSave].Progress < 0)
+    if(!selSave)
         return;
 
     const auto &w = SelectWorld[selWorld];
@@ -862,7 +862,7 @@ static char* s_escaped_strcpy(char* dest, char* end, const std::string& src)
 
 void GameSaveAppendFailCounter()
 {
-    if(!selSave || SaveSlotInfo[selSave].Progress < 0)
+    if(!selSave)
         return;
 
     const auto &w = SelectWorld[selWorld];
