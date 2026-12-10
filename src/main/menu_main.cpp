@@ -357,6 +357,13 @@ static int FindSavesThread(void *)
     FindSaves();
 
     SDL_AtomicSet(&loading, 0);
+
+#ifdef __3DS__
+    // reverse pauses (used as a temporary measure to prevent main/audio thread hanging while copy operation proceeds)
+    GamePaused = PauseCode::None;
+    ResumeMusic();
+#endif
+
     return 0;
 }
 #endif
@@ -1700,6 +1707,11 @@ bool mainMenuUpdate()
                     }
                     else
                     {
+#ifdef __3DS__
+                        // temporary measure to prevent main/audio thread hanging while copy operation proceeds
+                        GamePaused = (PauseCode)((int)PauseCode::Options + 1);
+                        PauseMusic();
+#endif
                         PlaySoundMenu(SFX_Transform);
                         menuCopySaveDst = slot;
                         CopySave(selWorld, menuCopySaveSrc, menuCopySaveDst);
