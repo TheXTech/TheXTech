@@ -137,6 +137,8 @@ static void macosReceiveOpenFile()
 
 #ifdef __3DS__
 #include <3ds.h>
+#include <iostream> // std::cout
+
 int n3ds_clocked = 0; // eventually move elsewhere
 
 void InitClockSpeed()
@@ -160,6 +162,11 @@ void SwapClockSpeed()
 {
     if(n3ds_clocked == -1)
         return;
+
+    // This pointless print is a WORKAROUND for weird crashes for unknown reasons.
+    // If build with disable LTO and avoid use of iostream at all, the build will crash at very random
+    // point.
+    std::cout << "New 3DS Clock enabled!";
 
     n3ds_clocked = !n3ds_clocked;
     osSetSpeedupEnable(n3ds_clocked);
