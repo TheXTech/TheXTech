@@ -106,10 +106,16 @@ jobs:
 
     - name: Download iOS 9 kit
       if: matrix.config.ios9_kit_download
-      uses: carlosperate/download-file-action@v2
-      with:
-        file-url: "${{ matrix.config.ios9_kit_download }}"
-        file-name: build-temp/ios9-kit.tar.bz2
+      shell: bash
+      run: |
+        mkdir -p build-temp
+        wget -d -nv -t 5 --waitretry=10 -O build-temp/ios9-kit.tar.bz2 "${{ matrix.config.ios9_kit_download }}"
+
+#      uses: carlosperate/download-file-action@v2
+#      with:
+#        file-url: "${{ matrix.config.ios9_kit_download }}"
+#        file-name: build-temp/ios9-kit.tar.bz2
+
 
     - name: Extract iOS 9 kit
       if: matrix.config.ios9_kit_install_dir
@@ -204,4 +210,3 @@ jobs:
       run: |
         git status
         ls -lR build-ios
-
