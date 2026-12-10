@@ -108,7 +108,7 @@ jobs:
 
     - name: Download game assets pack
       shell: bash
-      run: wget -d -nv -t 5 --waitretry=10 -O assets-source.7z "${{ matrix.source.assets_url }}"
+      run: wget -d -nv -t 5 --waitretry=10 --read-timeout=30 -O assets-source.7z "${{ matrix.source.assets_url }}"
 
     - name: Unpack assets
       shell: bash

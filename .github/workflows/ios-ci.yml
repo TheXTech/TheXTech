@@ -109,7 +109,7 @@ jobs:
       shell: bash
       run: |
         mkdir -p build-temp
-        wget -d -nv -t 5 --waitretry=10 -O build-temp/ios9-kit.tar.bz2 "${{ matrix.config.ios9_kit_download }}"
+        wget -d -nv -t 5 --waitretry=10 --read-timeout=30 -O build-temp/ios9-kit.tar.bz2 "${{ matrix.config.ios9_kit_download }}"
 
 #      uses: carlosperate/download-file-action@v2
 #      with:
