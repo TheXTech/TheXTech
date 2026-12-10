@@ -72,11 +72,11 @@ jobs:
 
     - name: Download SMBX assets
       shell: bash
-      run: wget -d -nv -t 5 -O smbx13.7z "https://wohlsoft.ru/projects/TheXTech/_downloads/thextech-smbx13-assets-full.7z"
+      run: wget -d -nv -t 5 --waitretry=10 --read-timeout=30 -O smbx13.7z "https://wohlsoft.ru/projects/TheXTech/_downloads/thextech-smbx13-assets-full.7z"
 
     - name: Download AoD assets
       shell: bash
-      run: wget -d -nv -t 5 -O aod.7z "https://wohlsoft.ru/projects/TheXTech/_downloads/thextech-adventure-of-demo-assets-full.7z"
+      run: wget -d -nv -t 5 --waitretry=10 --read-timeout=30 -O aod.7z "https://wohlsoft.ru/projects/TheXTech/_downloads/thextech-adventure-of-demo-assets-full.7z"
 
     - name: Unpack all assets
       shell: bash
