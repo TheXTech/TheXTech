@@ -1527,8 +1527,7 @@ void Autocode::HeartSystem() const
             gAutoMan.m_Hearts = 0;
 
         // Display life stuff on screen
-        Renderer::Get().AddOp(new RenderStringOp(fmt::format_ne("HP: {}", gAutoMan.m_Hearts),
-                                                 3, s_round2int(Target), s_round2int(Param1)));
+        Renderer::Get().AddOp(new RenderStringOp(fmt::sprintf_ne("HP: %d", gAutoMan.m_Hearts), 3, s_round2int(Target), s_round2int(Param1)));
     }//if heartuser
 }
 
