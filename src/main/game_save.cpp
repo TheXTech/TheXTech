@@ -42,6 +42,7 @@
 #include <SDL2/SDL_rwops.h>
 #include <script/luna/lunacounter.h>
 #include <Logger/logger.h>
+#include <Archives/archives.h>
 
 #include "main/game_save.h"
 #include "main/level_save_info.h"
@@ -743,7 +744,8 @@ void CopySave(int world, int src, int dst)
     std::string legacySaveLocker = makeGameSavePath(w.WorldFilePath,
                                                     fmt::format_ne("save{0}.nosave", dst));
 
-    if(!Files::fileExists(savePathSrc))
+    // Legacy saves are never stored in modern archives
+    if(!Archives::has_prefix(w.WorldFilePath) && !Files::fileExists(savePathSrc))
     {
         // Attempt to import an old game-save from the episode directory
         std::string savePathOld = s_legacy_save_path(w, src);
