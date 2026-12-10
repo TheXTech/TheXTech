@@ -49,13 +49,13 @@
 #include "saved_layers.h"
 
 
-std::string makeGameSavePath(std::string epPath, std::string saveFile)
+std::string makeGameSavePath(std::string epPath, std::string saveFile, bool makedir)
 {
     std::string gameSaveDir = AppPathManager::gameSaveRootDir() + Files::basename(Files::dirname(epPath));
     if(gameSaveDir.back() == ':')
         gameSaveDir.pop_back();
 
-    if(!DirMan::exists(gameSaveDir))
+    if(makedir && !DirMan::exists(gameSaveDir))
     {
         pLogDebug("Creating directory [%s]", gameSaveDir.c_str());
         DirMan::mkAbsPath(gameSaveDir);
@@ -136,7 +136,7 @@ void FindSaves()
 
         // Modern gamesave file
         std::string saveFile = makeGameSavePath(w.WorldFilePath,
-                                                fmt::format_ne("save{0}.savx", A));
+                                                fmt::format_ne("save{0}.savx", A), true);
         // Old gamesave location at episode's read-only directory
         std::string saveFileOld = s_legacy_save_path(w, A);
         // Gamesave locker to make an illusion of absence of the gamesave
@@ -287,7 +287,7 @@ void SaveGame()
     GamesaveData sav;
 //    std::string savePath = SelectWorld[selWorld].WorldPath + fmt::format_ne("save{0}.savx", selSave);
     std::string savePath = makeGameSavePath(w.WorldFilePath,
-                                            fmt::format_ne("save{0}.savx", selSave));
+                                            fmt::format_ne("save{0}.savx", selSave), true);
     std::string legacyGamesaveLocker = makeGameSavePath(w.WorldFilePath,
                                                         fmt::format_ne("save{0}.nosave", selSave));
 

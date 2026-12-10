@@ -26,7 +26,7 @@
 
 void FindSaves();
 
-extern std::string makeGameSavePath(std::string episode, std::string saveFile);
+extern std::string makeGameSavePath(std::string episode, std::string saveFile, bool makedir = false);
 
 void SaveGame();
 
