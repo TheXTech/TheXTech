@@ -13,6 +13,7 @@ Changelog for 1.7.4.3
 -Added asynchronious game saving process to resolve the hanging problem on systems with slow file systems. (@Wohlstand)
 -Fix TheXTech 1.3.7 bug where the game could crash when a large number of earthquake blocks triggered at once. (This affected Hazy Underground in SM64X.) (@ds-sloth, thanks to @Agatha for the report)
 -Fix vanilla peculiarity where Warp generator NPCs would hide themselves if they hid the generator in their activation event, guarded by compat flag "fix-warp-gen-self-hide" [Modern Mode]. (Note: TheXTech v1.3.6-1.3.7.1 incorrectly enabled this bugfix on all content.) (@ds-sloth)
+-Fixed an unwanted cursor drift/jitter problem happen on iOS and on other platforms with special conditions. (@ds-sloth, @Wohlstand)
 
 Changelog for 1.7.4.2 (hotfix)
 -3DS / Wii: fix TheXTech 1.7.4.1 bug where NPC death effects would not display incorrectly. (@ds-sloth, thanks to @Wohlstand for the report)
