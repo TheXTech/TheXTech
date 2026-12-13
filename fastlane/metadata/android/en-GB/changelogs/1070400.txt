@@ -1,0 +1,6 @@
+This is not a usual update. While it offers several bugfixes and features, it has three significant changes:
+- The first release with the official iOS and tvOS support!
+- Compiled Haiku binary releases are now available!
+- We changing the versioning model!
+
+Read more here: https://github.com/TheXTech/TheXTech/releases/tag/v1.7.4

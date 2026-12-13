@@ -1,0 +1,5 @@
+There are many important bugfixes introduced since the previous 1.3.7.1 release, and implemented some more of convenience.
+
+And also, since this version, the loading screen is now fully localisable, and the rest of mainstream TheXTech-based games already introduced translated loading screen into Russian, Chinese and Japanese languages!
+
+Read more here: https://github.com/Wohlstand/TheXTech/releases/tag/v1.3.7.2
