@@ -207,13 +207,11 @@ jobs:
       id: code-sign-allowed
       shell: bash
       run: |
-        echo "dosign=false" >> $GITHUB_OUTPUT;
-#        TEMPORARILY: Disable code signing for the 1.7.4.3 release.
-#        if grep -qE "set\(THEXTECH_VERSION_REL\s+\"-dev\"\)" version.cmake; then
-#          echo "dosign=false" >> $GITHUB_OUTPUT;
-#        else
-#          echo "dosign=true" >> $GITHUB_OUTPUT;
-#        fi
+        if grep -qE "set\(THEXTECH_VERSION_REL\s+\"-dev\"\)" version.cmake; then
+          echo "dosign=false" >> $GITHUB_OUTPUT;
+        else
+          echo "dosign=true" >> $GITHUB_OUTPUT;
+        fi
 
     - name: "[SIGNING] Upload binaries"
       if: github.event_name != 'pull_request' && steps.code-sign-allowed.outputs.dosign == 'true'

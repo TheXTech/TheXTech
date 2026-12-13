@@ -5,13 +5,13 @@ set(THEXTECH_VERSION_2 7)
 # Revision
 set(THEXTECH_VERSION_3 4)
 # Patch
-set(THEXTECH_VERSION_4 3)
+set(THEXTECH_VERSION_4 4)
 # Type of version: "-alpha","-beta","-dev", or "" aka "release"
-set(THEXTECH_VERSION_REL "")
+set(THEXTECH_VERSION_REL "-dev")
 
 # Static version values for F-Droid to parse (PLEASE KEEP IT IN SYNC WITH VERSION NUMBER PARTS FROM ABOVE)
-set(THEXTECH_ANDROID_VERSION_NAME "1.7.4.3")
-set(THEXTECH_ANDROID_VERSION_CODE "1070403")
+set(THEXTECH_ANDROID_VERSION_NAME "1.7.4.4")
+set(THEXTECH_ANDROID_VERSION_CODE "1070404")
 
 # Defining global macros
 add_definitions(-DTHEXTECH_VERSION_1=${THEXTECH_VERSION_1})
