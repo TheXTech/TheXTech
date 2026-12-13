@@ -207,8 +207,8 @@ jobs:
       id: code-sign-allowed
       shell: bash
       run: |
-#        TEMPORARILY: Disable code signing for the 1.7.4.3 release.
         echo "dosign=false" >> $GITHUB_OUTPUT;
+#        TEMPORARILY: Disable code signing for the 1.7.4.3 release.
 #        if grep -qE "set\(THEXTECH_VERSION_REL\s+\"-dev\"\)" version.cmake; then
 #          echo "dosign=false" >> $GITHUB_OUTPUT;
 #        else
