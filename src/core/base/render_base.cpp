@@ -319,19 +319,31 @@ void AbstractRender_t::lazyLoadPicture(StdPicture_Sub& target,
 
 #ifdef THEXTECH_LAZYLOAD_FROM_DISK
     if(!GraphicsHelps::getImageMetrics(target.l.path, &tSize))
-#else
-    if(!GraphicsHelps::getImageMetrics(target.l.raw, &tSize))
-#endif
     {
         pLogWarning("Error loading of image file:\n"
                     "%s\n"
                     "Reason: %s.",
                     path.c_str(),
-                    (!target.l.raw.empty() ? "wrong image format" : "file not exist"));
+                    (!target.l.path.empty() ? "wrong image format" : "file not exist")
+        );
+
+        target.l.path.clear();
+        return;
+    }
+#else
+    if(!GraphicsHelps::getImageMetrics(target.l.raw, &tSize))
+    {
+        pLogWarning("Error loading of image file:\n"
+                    "%s\n"
+                    "Reason: %s.",
+                    path.c_str(),
+                    (!target.l.raw.empty() ? "wrong image format" : "file not exist")
+        );
         // target = g_renderer->getDummyTexture();
         target.l.raw = Files::Data();
         return;
     }
+#endif
 
     target.w = tSize.w() * scaleFactor;
     target.h = tSize.h() * scaleFactor;
@@ -348,15 +360,19 @@ void AbstractRender_t::lazyLoadPicture(StdPicture_Sub& target,
     }
 
     // try loading from fallback path if needed
-    if(target.l.rawMask.empty() && !maskFallbackPath.empty())
-    {
 #ifdef THEXTECH_LAZYLOAD_FROM_DISK
+    if(target.l.pathMask.empty() && !maskFallbackPath.empty())
+    {
         target.l.pathMask = maskFallbackPath;
-#else
-        target.l.rawMask = Files::load_file(maskFallbackPath);
-#endif
         target.l.isMaskPng = true;
     }
+#else
+    if(target.l.rawMask.empty() && !maskFallbackPath.empty())
+    {
+        target.l.rawMask = Files::load_file(maskFallbackPath);
+        target.l.isMaskPng = true;
+    }
+#endif
 
     target.inited = true;
     target.l.lazyLoaded = true;
