@@ -242,7 +242,8 @@ bool ConfigOption_t<true, std::string>::change()
     if(!m_base)
         return false;
 
-    static auto* changed_opt = this;
+    static ConfigOption_t<true, std::string>* changed_opt;
+    changed_opt = this;
 
     TextEntryScreen::Init(m_base->m_display_name, [](){
         changed_opt->m_value = TextEntryScreen::Text;
