@@ -141,7 +141,7 @@ public:
      * \param [__in] imageFile Path to image file
      * \param [__out] imgSize Pointer to PGE_Size value
      */
-    static bool getImageMetrics(const std::string &imageFile, PGE_Size *imgSize);
+    static bool getImageMetrics(const std::string &imageFile, PGE_Size *imgSize, uint32_t *scaleFactor = nullptr);
     static void getMaskedImageInfo(const std::string &rootDir,
                                    const std::string &in_imgName,
                                    std::string &out_maskName,
