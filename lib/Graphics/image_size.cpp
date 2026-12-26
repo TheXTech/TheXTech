@@ -58,12 +58,13 @@ static void parseComment(const std::string &comment, PGE_ImageInfo::ImageData *d
     };
 }
 
-static bool tryGIF(SDL_RWops* file, uint32_t *w, uint32_t *h)
+static bool tryGIF(SDL_RWops* file, PGE_ImageInfo::ImageData *data)
 {
     SDL_RWseek(file, 0, RW_SEEK_SET);
     const char *GIF1 = "GIF87a";
     const char *GIF2 = "GIF89a";
     char magic[6];
+    std::string comment;
 
     if(SDL_RWread(file, magic, 1, 6) != 6)
         return false;
@@ -85,10 +86,39 @@ static bool tryGIF(SDL_RWops* file, uint32_t *w, uint32_t *h)
         return false;
 
 #define UINT(d) static_cast<unsigned int>(d)
-    *w = ((UINT(size[0]) & 0x00FF) | ((UINT(size[1]) << 8) & 0xFF00));
-    *h = ((UINT(size[2]) & 0x00FF) | ((UINT(size[3]) << 8) & 0xFF00));
+    data->width = ((UINT(size[0]) & 0x00FF) | ((UINT(size[1]) << 8) & 0xFF00));
+    data->height = ((UINT(size[2]) & 0x00FF) | ((UINT(size[3]) << 8) & 0xFF00));
 #undef UINT
 
+    // Attempt to find a comment in forst 4096 bytes
+    size_t passed_bytes = 4096;
+    uint8_t comment_bytes[2] = {0, 0};
+    uint8_t comment_line[256];
+
+    do
+    {
+        comment_bytes[0] = comment_bytes[1];
+
+        if(SDL_RWread(file, comment_bytes + 1, 1, 1) != 1)
+            break;
+
+        if(SDL_memcmp(comment_bytes, "\x21\xFE", 2) == 0)
+        {
+            if(SDL_RWread(file, comment_bytes, 1, 1) != 1)
+                break;
+
+            if(SDL_RWread(file, comment_line, 1, comment_bytes[0]) != comment_bytes[0])
+                break;
+
+            comment = std::string((char*)comment_line, (size_t)comment_bytes[0]);
+            parseComment(comment, data);
+            break;
+        }
+
+        --passed_bytes;
+    } while(passed_bytes > 0);
+
+    // Still valid since the size is alrady taken!
     return true;
 }
 
@@ -399,7 +429,7 @@ bool PGE_ImageInfo::getImageDataRW(SDL_RWops *image, ImageData *data)
     if(tryPNG(image, data))
         ret = true;
     else
-    if(tryGIF(image, &data->width, &data->height))
+    if(tryGIF(image, data))
         ret = true;
     else
     if(tryBMP(image, &data->width, &data->height))
