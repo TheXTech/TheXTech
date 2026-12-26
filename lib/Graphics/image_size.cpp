@@ -211,7 +211,7 @@ static char *findJpegHead(char *src, size_t src_size)
     {
         /*EXIF*/ "\xFF\xE1", /* needed for bytes to skip */
         /*SOF0*/ "\xff\xc0", /*SOF1*/ "\xff\xc1", /*SOF2*/ "\xff\xc2",
-        /*SOF9*/ "\xff\xc9", /*SOF10*/ "\xff\xca",
+        /*SOF9*/ "\xff\xc9", /*SOF10*/ "\xff\xca", /*COM*/"\xff\xfe",
         nullptr
     };
 
@@ -236,7 +236,7 @@ static char *findJpegHead(char *src, size_t src_size)
     return nullptr;
 }
 
-static bool tryJPEG(SDL_RWops* file, uint32_t *w, uint32_t *h)
+static bool tryJPEG(SDL_RWops* file, PGE_ImageInfo::ImageData *data)
 {
 #define JPEG_BUFFER_SIZE 1024
 #define UINT(d) static_cast<unsigned int>(d)
@@ -248,6 +248,9 @@ static bool tryJPEG(SDL_RWops* file, uint32_t *w, uint32_t *h)
     char *head = nullptr;
     size_t chunk_size = 0;
     Sint64 pos;
+    bool got_size = false;
+    bool got_comment = false;
+    std::string comment;
 
     SDL_RWseek(file, 0, RW_SEEK_SET);
 
@@ -259,7 +262,7 @@ static bool tryJPEG(SDL_RWops* file, uint32_t *w, uint32_t *h)
       (SDL_strncmp(magic, JPG3_1, 4) != 0 && SDL_strncmp(magic + 6, JPG3_2, 6) != 0))
         return false;
 
-    while(true)
+    while(!got_size || !got_comment)
     {
         SDL_memset(raw, 0, JPEG_BUFFER_SIZE);
         pos = SDL_RWtell(file);
@@ -276,21 +279,54 @@ static bool tryJPEG(SDL_RWops* file, uint32_t *w, uint32_t *h)
                 continue; /* re-scan this place */
             }
 
-            if(SDL_memcmp(head, "\xFF\xE1", 2) == 0) /* EXIF, skip it!*/
+            const Sint64 cur_pos = pos + (head - raw);
+            const uint16_t chunk_size = BE16(head, 2);
+
+            if(head + chunk_size + 2 >= raw + JPEG_BUFFER_SIZE)
             {
-                const Sint64 curPos = pos + (head - raw);
-                unsigned int toSkip = BE16(head, 2);
-                SDL_RWseek(file, curPos + toSkip + 2, RW_SEEK_SET);
-                continue;
+                SDL_RWseek(file, cur_pos, RW_SEEK_CUR);
+                continue; /* re-scan this place */
             }
 
-            *h = BE16(head, 5);
-            *w = BE16(head, 7);
-            return true;
+            if(SDL_memcmp(head, "\xff\xfe", 2) == 0) /* Commentary */
+            {
+                uint16_t comment_len = chunk_size;
+
+                if(comment_len > 2)
+                    comment_len -= 2;
+
+                if(head + 4 + comment_len > raw + JPEG_BUFFER_SIZE) // Longer than buffer!
+                {
+                    off_t offset_size = JPEG_BUFFER_SIZE - (head - raw);
+                    SDL_RWseek(file, -offset_size, RW_SEEK_CUR);
+                    continue; /* re-scan this place */
+                }
+
+                comment = std::string(head + 4, comment_len);
+                parseComment(comment, data);
+                got_comment = true;
+                SDL_RWseek(file, cur_pos + chunk_size + 2, RW_SEEK_SET);
+            }
+            else if(SDL_memcmp(head, "\xff\xc0", 2) == 0 ||
+                    SDL_memcmp(head, "\xff\xc1", 2) == 0 ||
+                    SDL_memcmp(head, "\xff\xc2", 2) == 0 ||
+                    SDL_memcmp(head, "\xff\xc9", 2) == 0 ||
+                    SDL_memcmp(head, "\xff\xca", 2) == 0) /* SOF */
+            {
+                data->height = BE16(head, 5);
+                data->width = BE16(head, 7);
+                got_size = true;
+                SDL_RWseek(file, cur_pos + chunk_size + 2, RW_SEEK_SET);
+            }
+            else
+            {
+                // Just skip this!
+                SDL_RWseek(file, cur_pos + chunk_size + 2, RW_SEEK_SET);
+            }
         }
     }
 
-    return false;
+    return got_size;
 #undef BE16
 #undef UINT
 #undef JPEG_BUFFER_SIZE
@@ -369,7 +405,7 @@ bool PGE_ImageInfo::getImageDataRW(SDL_RWops *image, ImageData *data)
     if(tryBMP(image, &data->width, &data->height))
         ret = true;
     else
-    if(tryJPEG(image, &data->width, &data->height))
+    if(tryJPEG(image, data))
         ret = true;
 
     SDL_RWclose(image);
