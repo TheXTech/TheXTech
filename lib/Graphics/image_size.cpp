@@ -90,7 +90,7 @@ static bool tryGIF(SDL_RWops* file, PGE_ImageInfo::ImageData *data)
     data->height = ((UINT(size[2]) & 0x00FF) | ((UINT(size[3]) << 8) & 0xFF00));
 #undef UINT
 
-    // Attempt to find a comment in forst 4096 bytes
+    // Attempt to find a comment in first 4096 bytes
     size_t passed_bytes = 4096;
     uint8_t comment_bytes[2] = {0, 0};
     uint8_t comment_line[256];
