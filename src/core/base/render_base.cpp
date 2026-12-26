@@ -238,6 +238,7 @@ void AbstractRender_t::lazyLoadPicture(StdPicture_Sub& target,
                                        const std::string &maskFallbackPath)
 {
     PGE_Size tSize;
+    uint32_t preScale = 0;
     bool useMask = true;
 
     if(!GameIsActive)
@@ -254,7 +255,7 @@ void AbstractRender_t::lazyLoadPicture(StdPicture_Sub& target,
     if(Files::hasSuffix(path, ".png"))
         useMask = false;
 
-    if(!GraphicsHelps::getImageMetrics(path, &tSize))
+    if(!GraphicsHelps::getImageMetrics(path, &tSize, &preScale))
     {
         pLogWarning("Error loading of image file:\n"
                     "%s\n"
@@ -264,6 +265,9 @@ void AbstractRender_t::lazyLoadPicture(StdPicture_Sub& target,
         // target = g_renderer->getDummyTexture();
         return;
     }
+
+    if(preScale > 0)
+        scaleFactor *= preScale;
 
     target.w = tSize.w() * scaleFactor;
     target.h = tSize.h() * scaleFactor;
