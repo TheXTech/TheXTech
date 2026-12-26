@@ -25,6 +25,39 @@
 
 #include <Utils/files.h>
 
+static void parseComment(const std::string &comment, PGE_ImageInfo::ImageData *data)
+{
+    size_t begin = comment.find("PGE:");
+
+    if(begin == std::string::npos)
+        return; // No comment data!
+
+    begin += 4;
+
+    while(1)
+    {
+        size_t key_start = begin;
+        size_t key_end = comment.find('=', key_start);
+
+        if(key_end == std::string::npos)
+            break;
+
+        size_t value_start = key_end + 1;
+        size_t value_end = comment.find(';', value_start);
+
+        if(value_end == std::string::npos)
+            break;
+
+        std::string key = comment.substr(key_start, key_end - key_start);
+        std::string value = comment.substr(value_start, value_end - value_start);
+
+        if(key == "SCALE")
+            data->scale_factor = SDL_atoi(value.c_str());
+
+        begin = value_end + 1;
+    };
+}
+
 static bool tryGIF(SDL_RWops* file, uint32_t *w, uint32_t *h)
 {
     SDL_RWseek(file, 0, RW_SEEK_SET);
@@ -90,12 +123,22 @@ static bool tryBMP(SDL_RWops* file, uint32_t *w, uint32_t *h)
     return true;
 }
 
-static bool tryPNG(SDL_RWops* file, uint32_t *w, uint32_t *h)
+static bool tryPNG(SDL_RWops* file, PGE_ImageInfo::ImageData *data)
 {
     SDL_RWseek(file, 0, RW_SEEK_SET);
     const char *PNG  = "\211PNG\r\n\032\n";
     const char *IHDR = "IHDR";
+    const char *tEXt = "tEXt";
+    const char *comment_key = "Comment";
     char magic[8];
+    unsigned char pdata[1024];
+    bool got_ihdr = false;
+    bool got_comment = false;
+    unsigned int chunk_size = 0;
+    std::string comment_data;
+
+#define UINT(d) static_cast<unsigned int>(d)
+#define UINTBE(d, off) ((UINT(d[3 + off]) & 0xFF) | ((UINT(d[2 + off]) << 8) & 0xFF00) | ((UINT(d[1 + off]) << 16) & 0xFF0000) | ((UINT(d[off]) << 24) & 0xFF000000));
 
     if(SDL_RWread(file, magic, 1, 8) != 8)
         return false;
@@ -103,25 +146,59 @@ static bool tryPNG(SDL_RWops* file, uint32_t *w, uint32_t *h)
     if(SDL_strncmp(magic, PNG, 8) != 0)
         return false;
 
-    if(SDL_RWread(file, magic, 1, 8) != 8)
-        return false;
+    while(!got_ihdr || !got_comment)
+    {
+        if(SDL_RWread(file, magic, 1, 8) != 8)
+            break;
 
-    if(SDL_strncmp(magic + 4, IHDR, 4) != 0)
-        return false;
+        chunk_size = UINTBE(magic, 0);
 
-    unsigned char size[8];
+        if(SDL_strncmp(magic + 4, IHDR, 4) == 0)
+        {
+            if(chunk_size >= 1024)
+                return false; // Too large!
 
-    if(SDL_RWread(file, reinterpret_cast<char *>(size), 1, 8) != 8)
-        return false;
+            if(SDL_RWread(file, reinterpret_cast<char *>(pdata), 1, chunk_size) != chunk_size)
+                return false;
 
-#define UINT(d) static_cast<unsigned int>(d)
-    *w = ((UINT(size[3]) & 0xFF) | ((UINT(size[2]) << 8) & 0xFF00) | ((UINT(size[1]) << 16) & 0xFF0000) | ((UINT(size[0]) << 24) & 0xFF000000));
-    *h = ((UINT(size[7]) & 0xFF) | ((UINT(size[6]) << 8) & 0xFF00) | ((UINT(size[5]) << 16) & 0xFF0000) | ((UINT(size[4]) << 24) & 0xFF000000));
+            data->width = UINTBE(pdata, 0);
+            data->height = UINTBE(pdata, 4);
+            got_ihdr = true;
+
+            // Skip CRC sum
+            SDL_RWseek(file, 4, RW_SEEK_CUR);
+        }
+        else if(SDL_strncmp(magic + 4, tEXt, 4) == 0)
+        {
+            if(chunk_size >= 1024)
+                return false; // Too large!
+
+            SDL_memset(pdata, 0, sizeof(pdata));
+
+            if(SDL_RWread(file, reinterpret_cast<char *>(pdata), 1, chunk_size) != chunk_size)
+                return false;
+
+            if(SDL_memcmp(pdata, comment_key, 8) != 0)
+                continue; // Not ours chunk!
+
+            comment_data = std::string((char*)pdata + 8, chunk_size - 8);
+            parseComment(comment_data, data);
+            got_comment = true;
+
+            // Skip CRC sum
+            SDL_RWseek(file, 4, RW_SEEK_CUR);
+        }
+        else
+        {
+            // Skip to next chunk and the CRC sum
+            SDL_RWseek(file, chunk_size + 4, RW_SEEK_CUR);
+        }
+    }
+
 #undef UINT
 
-    return true;
+    return got_ihdr;
 }
-
 
 static char *findJpegHead(char *src, size_t src_size)
 {
@@ -221,25 +298,19 @@ static bool tryJPEG(SDL_RWops* file, uint32_t *w, uint32_t *h)
 
 bool PGE_ImageInfo::getImageSizeRW(SDL_RWops *image, uint32_t *w, uint32_t *h, int *errCode)
 {
-    bool ret = false;
-    if(tryGIF(image, w, h))
-        ret = true;
-    else
-    if(tryPNG(image, w, h))
-        ret = true;
-    else
-    if(tryBMP(image, w, h))
-        ret = true;
-    else
-    if(tryJPEG(image, w, h))
-        ret = true;
+    ImageData data;
+    bool ret = getImageDataRW(image, &data);
 
-    SDL_RWclose(image);
+    if(w)
+        *w = data.width;
+
+    if(h)
+        *h = data.height;
 
     if(!ret)
     {
         if(errCode)
-            *errCode = ERR_UNSUPPORTED_FILETYPE;
+            *errCode = data.errCode;
     }
 
     return ret;
@@ -278,4 +349,53 @@ PGEString PGE_ImageInfo::getMaskName(const PGEString &imageFileName)
         mask.insert(mask.begin() + std::string::difference_type(dotPos), 'm');
 
     return StdToPGEString(mask);
+}
+
+bool PGE_ImageInfo::getImageDataRW(SDL_RWops *image, ImageData *data)
+{
+    bool ret = false;
+
+    if(!data)
+        return false;
+
+    SDL_memset(data, 0, sizeof(ImageData));
+
+    if(tryPNG(image, data))
+        ret = true;
+    else
+    if(tryGIF(image, &data->width, &data->height))
+        ret = true;
+    else
+    if(tryBMP(image, &data->width, &data->height))
+        ret = true;
+    else
+    if(tryJPEG(image, &data->width, &data->height))
+        ret = true;
+
+    SDL_RWclose(image);
+
+    if(!ret)
+        data->errCode = ERR_UNSUPPORTED_FILETYPE;
+
+    return ret;
+}
+
+bool PGE_ImageInfo::getImageData(const PGEString &imagePath, ImageData *data)
+{
+    if(data)
+        data->errCode = ERR_OK;
+
+    std::string imgPath = PGEStringToStd(imagePath);
+
+    SDL_RWops* image = Files::open_file(imgPath, "rb");
+
+    if(!image)
+    {
+        if(data)
+            data->errCode = ERR_NOT_EXISTS;
+
+        return false;
+    }
+
+    return getImageDataRW(image, data);
 }
