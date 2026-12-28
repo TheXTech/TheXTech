@@ -230,6 +230,43 @@ static bool tryPNG(SDL_RWops* file, PGE_ImageInfo::ImageData *data)
     return got_ihdr;
 }
 
+static bool tryQOI(SDL_RWops* file, PGE_ImageInfo::ImageData *data)
+{
+    SDL_RWseek(file, 0, RW_SEEK_SET);
+    const char *qoif = "qoif";
+    char header[14];
+
+    if(SDL_RWread(file, header, 1, 14) != 14)
+        return false;
+
+    if(SDL_memcmp(&header[0], qoif, 4) != 0)
+        return false;
+
+    // check channels valid
+    if(header[12] != 3 && header[12] != 4)
+        return false;
+
+    // check colorspace valid
+    if(header[13] != 0 && header[13] != 1)
+        return false;
+
+#define UINT(d) static_cast<unsigned int>(d)
+    data->width = ((UINT(header[7]) & 0xFF) | ((UINT(header[6]) << 8) & 0xFF00) |
+         ((UINT(header[5]) << 16) & 0xFF0000) | ((UINT(header[4]) << 24) & 0xFF000000));
+
+    data->height = ((UINT(header[11]) & 0xFF) | ((UINT(header[10]) << 8) & 0xFF00) |
+         ((UINT(header[9]) << 16) & 0xFF0000) | ((UINT(header[8]) << 24) & 0xFF000000));
+#undef UINT
+
+    // mark of a 1x texture
+    if(header[13] == 1)
+        data->scale_factor = 2;
+    else
+        data->scale_factor = 1;
+
+    return true;
+}
+
 static char *findJpegHead(char *src, size_t src_size)
 {
     char *cur = src;
@@ -433,6 +470,9 @@ bool PGE_ImageInfo::getImageDataRW(SDL_RWops *image, ImageData *data)
         ret = true;
     else
     if(tryBMP(image, &data->width, &data->height))
+        ret = true;
+    else
+    if(tryQOI(image, data))
         ret = true;
     else
     if(tryJPEG(image, data))

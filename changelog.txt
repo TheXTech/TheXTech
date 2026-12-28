@@ -2,6 +2,7 @@ TheXTech Changelog.
 
 Changelog for 1.7.4.4-dev
 -Added support for pre-scaled image files to allow them take the smaller size: there are PNGs, GIFs, or JPEGs that has special commentary string that declares the scale factor. (@Wohlstand)
+-Added support for the QOI image format (files must use the PNG extension). (@ds-sloth)
 
 Changelog for 1.7.4.3
 -Wii: disable smoothing filter on 480i TVs, improving image clarity (@ds-sloth, thanks to @mahougomi for the report)
