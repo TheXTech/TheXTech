@@ -61,6 +61,24 @@ bool getImageSizeRW(SDL_RWops *image, uint32_t *w, uint32_t *h, int *errCode=nul
 bool getImageSize(const PGEString &imagePath, uint32_t *w, uint32_t *h, int *errCode = nullptr);
 
 /**
+ * @brief Extra data stored inside image files as comments formatted in special way
+ */
+struct ImageData
+{
+    //! Error code if parse was failed in any way
+    int errCode;
+    //! Width of image
+    uint32_t width;
+    //! Height of image
+    uint32_t height;
+    //! Scale factor from comments (0 by default if no or invalid comment data)
+    int scale_factor;
+};
+
+bool getImageDataRW(SDL_RWops *image, ImageData *data);
+bool getImageData(const PGEString &imagePath, ImageData *data);
+
+/**
  * @brief Returns filename of masked image
  * @param [in] imageFileName foreground image file-name
  * @return masked image filename

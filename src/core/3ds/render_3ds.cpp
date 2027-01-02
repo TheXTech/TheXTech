@@ -1007,8 +1007,9 @@ void lazyLoadPicture(StdPicture_Sub& target, const std::string& path, int scaleF
 
     // fallback for desktop formats
     PGE_Size tSize;
+    uint32_t tScale = 1;
 
-    if(!GraphicsHelps::getImageMetrics(path, &tSize))
+    if(!GraphicsHelps::getImageMetrics(path, &tSize, &tScale))
     {
         pLogWarning("Error loading of image file:\n"
                     "%s\n"
@@ -1022,6 +1023,9 @@ void lazyLoadPicture(StdPicture_Sub& target, const std::string& path, int scaleF
     }
     else
     {
+        if(tScale > 0)
+            scaleFactor *= tScale;
+
         target.w = tSize.w() * scaleFactor;
         target.h = tSize.h() * scaleFactor;
     }

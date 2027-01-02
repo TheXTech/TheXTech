@@ -497,18 +497,21 @@ void GraphicsHelps::replaceColor(FIBITMAP* image, const PGE_Pix& src, const PGE_
     }
 }
 
-bool GraphicsHelps::getImageMetrics(const std::string &imageFile, PGE_Size* imgSize)
+bool GraphicsHelps::getImageMetrics(const std::string &imageFile, PGE_Size* imgSize, uint32_t *scaleFactor)
 {
     if(!imgSize)
         return false;
 
-    int errorCode;
-    uint32_t w, h;
+    PGE_ImageInfo::ImageData data;
 
-    if(!PGE_ImageInfo::getImageSize(imageFile, &w, &h, &errorCode))
+    if(!PGE_ImageInfo::getImageData(imageFile, &data))
         return false;
 
-    imgSize->setSize(int(w), int(h));
+    imgSize->setSize(int(data.width), int(data.height));
+
+    if(scaleFactor)
+        *scaleFactor = data.scale_factor;
+
     return true;
 }
 
