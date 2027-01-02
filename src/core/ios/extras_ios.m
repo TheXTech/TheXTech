@@ -217,6 +217,9 @@ double ios_get_screen_diagonal(double *ow, double *oh)
         // iPhone 18 Pro Max (A3716, A3718, A3717)
         @"iPhone19,7": @6.9,
 
+        // iPhone Duo (widescreen folding)
+        @"iPhone19,4": @7.6,
+
         // iPad 1 WiFi/GSM/CDMA
         @"iPad1,1":  @9.7,
 
@@ -575,6 +578,12 @@ int ios_get_cut_off_size(void)
         @"iPhone18,2": @270,
         // 17e
         @"iPhone18,5": @270,
+        // 18 Pro
+        @"iPhone19,2": @270,
+        // 18 Pro Max (A3473)
+        @"iPhone19,3": @270,
+        // iPhone 18 Pro Max (A3716, A3718, A3717)
+        @"iPhone19,7": @270,
     };
 
     uname(&systemInfo);
